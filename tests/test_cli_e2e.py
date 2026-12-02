@@ -109,7 +109,10 @@ def test_no_eligible_candidate_still_renders(tmp_path, monkeypatch, capsys):
     from autopsy.cli import _save
     monkeypatch.setenv('AUTOPSY_DATA_DIR', str(tmp_path / 'private'))
     prices = synthetic_intraday(270, 1, 'flat')
-    _save({'prices_path': str(save_snapshot(prices, 'raw', 'synthetic flat')), 'source': 'synthetic flat'})
+    old_evaluation = tmp_path / 'old-evaluation.json'
+    old_evaluation.write_text('{}')
+    _save({'prices_path': str(save_snapshot(prices, 'raw', 'synthetic flat')), 'source': 'synthetic flat',
+           'evaluation_path': str(old_evaluation), 'evaluation_digest': 'old'})
     # No fold can have a trade; isolate CLI's no-selection path from engine tests.
     monkeypatch.setattr('autopsy.cli.walk_forward', lambda *a, **k: [])
     assert main(['research', 'run', '--mode', 'intraday']) == 0
@@ -117,6 +120,59 @@ def test_no_eligible_candidate_still_renders(tmp_path, monkeypatch, capsys):
     output = tmp_path / 'no-trades.html'
     assert main(['report', '--out', str(output)]) == 0
     assert 'NO-GO' in output.read_text() and 'No holdout was opened' in output.read_text()
+    assert old_evaluation.read_text() == '{}'
+
+
+def test_new_input_resets_active_workflow_not_history(tmp_path, monkeypatch):
+    from autopsy.cli import _save, _state
+    from autopsy.research.lock import Lock
+    from autopsy.research.walkforward import Pick
+    from autopsy.strategies import registry_hash
+    monkeypatch.setenv('AUTOPSY_DATA_DIR', str(tmp_path))
+    log = TrialLog()
+    log.append('orb', {}, [], {'invented': True})
+    lock = Lock.create(tmp_path / 'locks/20260101.jsonl', 'invented', registry_hash(),
+                       Pick('orb', 'intraday', {}), log.head,
+                       locked_end='2026-01-01T00:00:00+05:30', trial_log_path=log.path)
+    Lock.open(lock.path)
+    old_evaluation = tmp_path / 'old-evaluation.json'
+    old_evaluation.write_text('{}')
+    old_journal, old_trials = lock.path.read_bytes(), log.path.read_bytes()
+    _save({'lock_path': str(lock.path), 'locked_snapshot': 'old', 'locked_source': 'old',
+           'locked_benchmark': 'old', 'evaluation_path': str(old_evaluation),
+           'evaluation_digest': 'old', 'preview_path': 'old', 'selections': {'intraday': {}}})
+    assert main(['data', 'synthetic', '--days', '1']) == 0
+    assert main(['report', '--out', str(tmp_path / 'stale.html')]) == 2
+    assert main(['holdout', 'open']) == 2
+    assert not (tmp_path / 'stale.html').exists()
+    assert set(_state()) == {'prices_path', 'source', 'selections'}
+    assert old_evaluation.read_text() == '{}'
+    assert lock.path.read_bytes() == old_journal and log.path.read_bytes() == old_trials
+
+
+def test_interrupted_holdout_cannot_be_evaluated_again(tmp_path, monkeypatch, capsys):
+    from autopsy.cli import _save
+    from autopsy.research.lock import Lock
+    from autopsy.research.walkforward import Pick
+    from autopsy.strategies import registry_hash
+    monkeypatch.setenv('AUTOPSY_DATA_DIR', str(tmp_path))
+    log = TrialLog()
+    log.append('orb', {}, [], {'invented': True})
+    lock = Lock.create(tmp_path / 'locks/20260101.jsonl', 'invented', registry_hash(),
+                       Pick('orb', 'intraday', {}), log.head,
+                       locked_end='2026-01-01T00:00:00+05:30', trial_log_path=log.path)
+    Lock.open(lock.path)  # Interrupted before an evaluation could be saved.
+    _save({'lock_path': str(lock.path), 'locked_snapshot': 'unused'})
+
+    def unexpected_load(*args, **kwargs):
+        pytest.fail('A previously opened holdout must not load prices for another evaluation')
+
+    monkeypatch.setattr('autopsy.cli.load_snapshot', unexpected_load)
+    assert main(['holdout', 'open']) == 1
+    assert 'holdout opened 2 times' in capsys.readouterr().out
+    assert main(['report', '--out', str(tmp_path / 'missing.html')]) == 2
+    assert 'cannot be evaluated again' in capsys.readouterr().err
+    assert lock.openings == 2
 
 
 def test_symbol_subset_retains_missing_bar_expectations():
@@ -170,5 +226,14 @@ def test_adjusted_basis_for_research_lock_and_benchmarks(tmp_path, monkeypatch):
         prices, meta = load_snapshot(selected[key])
         assert prices.attrs['price_basis'] == meta['kind'] == 'adjusted'
     assert main(['lock', 'create']) == 0
-    prices, meta = load_snapshot(_state()['locked_snapshot'])
+    sealed = _state()
+    prices, meta = load_snapshot(sealed['locked_snapshot'])
     assert prices.attrs['price_basis'] == meta['kind'] == 'adjusted'
+    journal = Path(sealed['lock_path'])
+    original = journal.read_bytes()
+    # A later selection must not accidentally open the old lock, nor may it
+    # create another lock over the same window just because pointers changed.
+    assert main(['research', 'run', '--mode', 'intraday', '--benchmark-symbol', 'ETF']) == 0
+    assert main(['holdout', 'open']) == 2
+    assert main(['lock', 'create']) == 2
+    assert journal.read_bytes() == original

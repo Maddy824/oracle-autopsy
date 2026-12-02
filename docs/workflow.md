@@ -32,6 +32,14 @@ event evidence as CAN'T TELL, and seals the last twelve calendar months. Each
 opening is recorded; a second opening produces FAIL. Rendering a report does
 not reopen the holdout. Locks refuse overlapping prior windows.
 
+Importing new prices or completing another development run clears the active
+holdout and report pointers. Render and save any report you need before
+starting the next run. Previous snapshots, evaluation files, lifetime trial
+history and lock journals stay on disk; the old windows remain ineligible for
+another lock. If an opening was interrupted before saving its evaluation,
+retrying records a second opening and returns FAIL without evaluating the
+holdout again. Never delete the journal to retry an interrupted real-data run.
+
 Import manually downloaded data with `autopsy data import-nse <csv…>` and
 `autopsy events import <csv…>`; event imports also accept
 `--kind bulk_deal` or `--kind block_deal`. Daily price files support swing

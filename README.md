@@ -6,9 +6,9 @@ My old trading bot turned ₹10,000 into ₹1,60,000 on a market that never move
 
 **Paper only. Never places orders. Not investment advice.**
 
-## 60-second offline quickstart
+## Offline quickstart
 
-Clone with `git clone https://github.com/Maddy824/oracle-autopsy.git` and `cd oracle-autopsy`, or download the repository. From its root, with Python 3.11 installed (or a newer supported Python; use its executable):
+Clone with `git clone https://github.com/Maddy824/oracle-autopsy.git` and `cd oracle-autopsy`, or download the repository. From its root on macOS or Linux, with Python 3.11 installed (or a newer supported Python; use its executable):
 
 ```sh
 python3.11 -m venv .venv
@@ -26,7 +26,7 @@ autopsy case oracle --report out/oracle-report.html || [ "$?" -eq 1 ]
 )
 ```
 
-Measured at 54 seconds from a fresh virtual environment on a Mac with Python 3.11, including package installation (download speeds vary). Installation needs internet access for Python packages. All three runs are offline: no market-data download, broker account, KYC, API token or GPU. Open `out/oracle-report.html`, `out/synthetic-report.html` and `out/alerts.html` in your browser; no server is needed.
+Installation needs internet access for Python packages. Runtime varies by machine and download speed. All three runs are offline: no market-data download, broker account, KYC, API token or GPU. Open `out/oracle-report.html`, `out/synthetic-report.html` and `out/alerts.html` in your browser; no server is needed.
 
 Actual terminal output (from the seeded demonstration):
 
@@ -44,7 +44,7 @@ FAIL: 203 paper trades over 60 sessions, net ₹-13,561.71 after ₹8,615.99 cos
 
 The Oracle case deliberately finds bugs in the copied environment (an original profit-factor warning may also appear). The strategy test selects on invented development data and evaluates a sealed final year; random prices are not evidence of a trading edge. Exit 1 means at least one check failed, as expected in these demos; exit 2 means a setup error. Each run uses a new temporary research directory, so it does not disturb existing locks or trial logs. Never reopen a sealed real-data holdout to try to get a better result.
 
-The replay tests the 15-minute opening-range breakout on invented random-walk prices, including Indian execution costs and 1,000 random-entry runs. Its FAIL is the scorecard result, not a setup error.
+The replay tests the 15-minute opening-range breakout on invented random-walk prices, including Indian execution costs and 1,000 random-entry runs. Its FAIL is the scorecard result, not a setup error; successful scorecard rendering exits 0.
 
 ## What it checks
 

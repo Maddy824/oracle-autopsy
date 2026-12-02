@@ -70,6 +70,14 @@ def _save(state):
     _write(data_dir() / 'session.json', state)
 
 
+def _reset_evaluation(state):
+    # Only forget the active pointers. Historical snapshots, evaluations,
+    # locks and lifetime trials remain on disk, including overlap protection.
+    for key in ('lock_path', 'locked_snapshot', 'locked_source', 'locked_benchmark',
+                'evaluation_path', 'evaluation_digest', 'preview_path'):
+        state.pop(key, None)
+
+
 def _read_lock(path):
     # Inspection must never call Lock.open: only the explicit command opens it.
     with Path(path).open(encoding='utf-8') as stream:
@@ -89,6 +97,7 @@ def _save_inputs(prices, source, *, benchmark=None):
     if prices.empty:
         raise SetupError('No price observations were loaded.')
     state = _state()
+    _reset_evaluation(state)
     state.update(prices_path=str(save_snapshot(prices, prices.attrs.get('price_basis', 'raw'), source)), source=source, selections={})
     state.pop('benchmark_path', None)
     if benchmark is not None:
@@ -356,12 +365,14 @@ def _research(args):
                    'snapshot': str(save_snapshot(dev, dev.attrs.get('price_basis', 'raw'), 'Development-only selection evidence'))}
         path = data_dir() / 'evaluations' / (uuid4().hex + '.json')
         _write(path, preview)
+        _reset_evaluation(state)
         state['preview_path'] = str(path)
         _save(state)
         print("Selection: CAN'T TELL. No candidate has 30 completed trades in every development fold. NO-GO.")
         return 0
     if pick.strategy in ('weekly_loser_reversal', 'monthly_momentum') and not pick.median_fold_net_sharpe > 0:
         state.setdefault('selections', {}).pop(args.mode, None)
+        _reset_evaluation(state)
         _save(state)
         print(f'{pick.strategy}: NO-GO. Development median Sharpe is not positive; holdout stays sealed.')
         return 0
@@ -374,7 +385,7 @@ def _research(args):
         'development_hash': hash_prices(dev),
         'benchmark_snapshot': str(save_snapshot(benchmark, benchmark.attrs.get('price_basis', 'raw'), 'Owner-identified Nifty 50 ETF')) if benchmark is not None else None,
     }
-    state.pop('preview_path', None)
+    _reset_evaluation(state)
     _save(state)
     print(f'Selected {pick.strategy} ({args.mode}) using development folds only. Lifetime trials: {log.trial_count}.')
     return 0
@@ -422,11 +433,11 @@ def _create_lock():
     path = directory / (pd.Timestamp(end).strftime('%Y%m%d') + '.jsonl')
     lock = Lock.create(path, next(iter(hashes)), registry_hash(), picks, log.head,
                        locked_start=start, locked_end=end, trial_log_path=log.path)
+    _reset_evaluation(state)
     state['lock_path'] = str(lock.path)
     state['locked_snapshot'] = str(save_snapshot(locked_frames[0], locked_frames[0].attrs.get('price_basis', 'raw'), 'Sealed holdout input'))
     state['locked_source'] = state['source']
     state['locked_benchmark'] = selections[0].get('benchmark_snapshot')
-    state.pop('evaluation_path', None)
     _save(state)
     print(f'Locked {start} to {end} (exclusive). Selection rule: {lock.selection_rule}.')
     return 0
@@ -470,9 +481,15 @@ def _holdout():
     if 'lock_path' not in state:
         raise SetupError('Missing lock. Run autopsy lock create first.')
     lock = Lock.open(state['lock_path'])
-    if lock.openings > 1 and state.get('evaluation_path'):
-        verdicts, _ = _evaluation(state)
-        return _print_verdicts(verdicts)
+    openings = lock.openings
+    if openings > 1:
+        if state.get('evaluation_path'):
+            verdicts, _ = _evaluation(state)
+            return _print_verdicts(verdicts)
+        print('NO-GO')
+        print(f'lock: FAIL: holdout opened {openings} times; no saved evaluation. '
+              'The holdout cannot be evaluated again.')
+        return 1
     prices, _ = load_snapshot(state['locked_snapshot'])
     verdicts, records = [], []
     for item in lock._header['picks']:
@@ -510,6 +527,8 @@ def _evaluation(state):
             prices, _ = load_snapshot(payload['snapshot'])
             return ([Verdict(row['verdict'], row['reasons'], [CheckResult(**c) for c in row['checks']], row['stats'])
                      for row in payload['verdicts']], [_decode_record(row, prices) for row in payload['records']])
+        if state.get('lock_path') and _read_lock(state['lock_path']).openings:
+            raise SetupError('Holdout already opened without a saved evaluation. It cannot be evaluated again.')
         raise SetupError('Missing holdout evaluation. Run autopsy holdout open first.')
     payload = json.loads(Path(state['evaluation_path']).read_text())
     if _digest(payload) != state['evaluation_digest']:
