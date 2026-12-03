@@ -10,7 +10,7 @@ My old trading bot turned ₹10,000 into ₹1,60,000 on a market that never move
 
 ![Reported equity climbing to 1,60,000 while the independent ledger stays at 10,000](docs/lab/autopsy.png)
 
-Open [`docs/lab/index.html`](docs/lab/index.html) directly in a browser. No installation or connection needed. Step through the preserved Oracle executions, compare reported equity with an independent ledger, and reveal the original accounting expressions. Then diagnose four fictional teaching cases using real ledger and look-ahead checks.
+Open [`docs/lab/index.html`](docs/lab/index.html) in a browser (download it first if you are reading this on GitHub). No installation or connection needed. Step through the preserved Oracle executions, compare reported equity with an independent ledger, and reveal the original accounting expressions. Then diagnose four fictional teaching cases using real ledger and look-ahead checks.
 
 With the package installed, audit your own complete local CSV exports (no strategy code is executed):
 
