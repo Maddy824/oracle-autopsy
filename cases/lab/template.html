@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Oracle Autopsy investigation lab</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f2ec;--panel:#fffdf8;--ink:#202b2b;--muted:#52615d;--line:#c7ceca;--reference:#176e60;--reported:#ba421d;--accent:#173e38;--button:#fff;--soft:#e9eeea}
+@media(prefers-color-scheme:dark){:root{--bg:#141c1b;--panel:#1d2826;--ink:#eef3ed;--muted:#b0c0b8;--line:#485b54;--reference:#79d8b8;--reported:#ffa17f;--accent:#b5e3ce;--button:#12231d;--soft:#253732}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main,header,footer{width:min(1120px,100% - 32px);margin:auto}header{padding:48px 0 30px;border-bottom:1px solid var(--line)}::selection{background:var(--reference);color:var(--panel)}body{font-variant-numeric:tabular-nums}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(2.1rem,5vw,4rem);line-height:1.05;letter-spacing:-.03em;max-width:18ch}h2{font-size:clamp(1.6rem,3vw,2.4rem);line-height:1.15;letter-spacing:-.035em}h3{font-size:1.12rem}.intro{max-width:67ch;color:var(--muted)}section{padding:36px 0;border-bottom:1px solid var(--line)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.stat{border-top:1px solid var(--line);padding-top:12px}.stat span{display:block;color:var(--muted);font-size:.9rem}.stat strong{font-size:clamp(1.2rem,3vw,2rem);font-variant-numeric:tabular-nums}.reported{color:var(--reported)}.reference{color:var(--reference)}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.9rem}.legend span:before{content:"";display:inline-block;width:18px;border-top:3px solid currentColor;vertical-align:middle;margin-right:6px}.legend .reference:before{border-top-style:dashed}svg{width:100%;height:auto;display:block;overflow:visible}svg text{fill:var(--muted);font:12px system-ui,sans-serif}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button,select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:10px 13px;background:var(--panel);color:var(--ink);cursor:pointer;min-height:44px}button.primary{background:var(--accent);color:var(--button);border-color:var(--accent);font-weight:650}button:disabled{opacity:.48;cursor:default}button:hover:not(:disabled){border-color:var(--reference)}:focus-visible{outline:3px solid var(--reference);outline-offset:3px}input[type=range]{width:100%;accent-color:var(--reference);min-height:44px}label{font-weight:650}.compact{font-size:.9rem;color:var(--muted)}dl{margin:0}dl div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}dt{color:var(--muted)}dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:.9rem;font-weight:700}.callout{background:var(--soft);padding:14px;border-radius:6px;margin-top:14px}.source{white-space:pre-wrap;overflow-wrap:anywhere;font: .9rem/1.55 ui-monospace,monospace;background:var(--soft);padding:12px;border-radius:6px}#sourcePanel{margin-top:16px}.case-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}.case-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.case-nav button[aria-pressed=true]{border-color:var(--reference);background:var(--soft);font-weight:700}table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:650}fieldset{border:0;margin:0;padding:0;min-width:0}legend{font-size:1.1rem;font-weight:750;margin-bottom:12px}fieldset label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500}input[type=radio]{accent-color:var(--reference);width:18px;height:18px;flex:none}#caseEvidence{margin-top:16px}footer{padding:24px 0 40px;color:var(--muted);font-size:.9rem}[hidden]{display:none!important}
+@media(max-width:760px){header{padding-top:32px}.grid,.case-layout{grid-template-columns:1fr}.case-nav button{flex:1 1 42%}.controls button{flex:1 1 auto}section{padding:28px 0}}
+</style>
+</head>
+<body>
+<header>
+<h1>Where did the money come from?</h1>
+<p class="intro">A preserved trading environment reported a profit in a flat market. You have its executions and an independent ledger. Follow the money, find the discrepancy, then inspect the original source.</p>
+<p class="compact">Real preserved code, fictional flat-market prices. Paper only. Never places orders. Not investment advice. Oracle Autopsy runs offline.</p>
+</header>
+<main>
+<section aria-labelledby="oracleTitle">
+<h2 id="oracleTitle">A flat market should stay flat</h2>
+<p class="intro">Four scripted round trips, starting with <span id="starting"></span>. The price never moves; fees and slippage are zero. Advance to the next execution to investigate.</p>
+<div class="grid">
+<div class="panel">
+<div class="legend"><span class="reported">Reported equity</span><span class="reference">Reconstructed equity</span></div>
+<div class="stats">
+<div class="stat"><span>Reported</span><strong class="reported" id="reported"></strong></div>
+<div class="stat"><span>Independent ledger</span><strong class="reference" id="reference"></strong></div>
+</div>
+<svg id="chart" viewBox="0 0 520 225" role="img" aria-label="Equity chart"></svg>
+<p class="compact" id="chartCaption"></p>
+<div class="controls"><button id="previous">Previous execution</button><button class="primary" id="next">Next execution</button><button id="end">Final bar</button><button id="reset">Reset</button></div>
+<label for="bar">Inspect any bar</label> <output id="barLabel" for="bar"></output>
+<input id="bar" type="range" min="0" value="0" step="1">
+</div>
+<div class="panel">
+<p class="compact">Evidence at this bar</p>
+<h3 id="date"></h3>
+<dl>
+<div><dt>Close price</dt><dd id="close"></dd></div>
+<div><dt>Reference cash</dt><dd id="cash"></dd></div>
+<div><dt>Signed shares</dt><dd id="shares"></dd></div>
+<div><dt>Holdings value</dt><dd id="holdings"></dd></div>
+<div><dt>Reported − reference</dt><dd id="gap"></dd></div>
+</dl>
+<p class="callout" id="execution"></p>
+<p id="status" role="status" class="compact"></p>
+<button id="reveal" class="primary" aria-controls="sourcePanel" aria-expanded="false">Reveal the source</button>
+</div>
+</div>
+<div class="panel" id="sourcePanel" hidden>
+<h3 id="firstBad"></h3>
+<p>At entry, the environment deducts commission but does not subtract the long purchase cost. At exit it adds the full proceeds, not just profit. The first round trip adds the principal to the reported balance. The short closing path also credits proceeds instead of covering the short.</p>
+<pre class="source" id="source"></pre>
+<p class="compact">Independent equity = cash + signed holdings at close; a sale adds cash and a purchase subtracts it. Entry and exit fees reduce cash. The reference ledger never uses the reported balance to calculate equity.</p>
+<p id="otherChecks"></p>
+</div>
+</section>
+<section aria-labelledby="caseTitle">
+<h2 id="caseTitle">Can you spot the defect?</h2>
+<p class="intro">Four invented teaching fixtures, checked with the same ledger and temporal audits. Every case starts with ₹1,000, buys one share at ₹100 on bar 1 and sells it at ₹100 on bar 2. Each fill has a ₹1 fee.</p>
+<div class="case-nav" id="caseNav" aria-label="Choose a teaching case"></div>
+<div class="case-layout">
+<div class="panel">
+<h3 id="caseName"></h3>
+<p class="compact">Fictional evidence. Signal is the recorded feature value at each bar. Compare it with the close and the fee charged.</p>
+<table><thead><tr><th scope="col">Bar</th><th scope="col">Close</th><th scope="col">Fee</th><th scope="col">Equity</th><th scope="col">Signal</th></tr></thead><tbody id="caseRows"></tbody></table>
+</div>
+<div class="panel">
+<fieldset id="guess">
+<legend>Your diagnosis</legend>
+<label><input type="radio" name="defect" value="principal"> Duplicated principal</label>
+<label><input type="radio" name="defect" value="future"> Use of future data</label>
+<label><input type="radio" name="defect" value="fees"> Omitted fees</label>
+<label><input type="radio" name="defect" value="clean"> No defect in these checks</label>
+</fieldset>
+<button class="primary" id="checkGuess" aria-controls="caseEvidence" disabled>Check my diagnosis</button>
+<div id="caseEvidence" hidden>
+<p id="guessResult" role="status"></p>
+<p id="caseExplanation"></p>
+<p id="ledgerResult"></p>
+<p id="temporalResult"></p>
+<p class="compact">PASS is limited to these ledger inputs and sampled feature cutoffs, not proof of an honest strategy.</p>
+</div>
+</div>
+</div>
+</section>
+</main>
+<footer>Generated from the preserved case and reference checks. All evidence is embedded in this file; no server or account is required. Fictional prices and teaching cases are not market data.</footer>
+<script type="application/json" id="evidence">__EVIDENCE__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("evidence").textContent);
+const $ = id => document.getElementById(id);
+const put = (id, value) => { $(id).textContent = value; };
+const money = value => "₹" + value.toLocaleString("en-IN", {maximumFractionDigits:2});
+const number = value => value === null ? "n/a" : value.toLocaleString("en-IN", {maximumFractionDigits:2});
+const rows = data.oracle.rows;
+const bad = data.oracle.ledger.evidence;
+const executionBars = rows.filter(r => r.fills.length).map(r => r.bar);
+const chart = $("chart");
+const mobileChart = matchMedia("(max-width: 760px)");
+function svg(tag, attrs, content) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key,value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (content !== undefined) node.textContent = content;
+  chart.append(node);
+}
+function draw(at) {
+  chart.replaceChildren();
+  const seen = rows.slice(0, at+1), horizon = Math.max(executionBars[executionBars.length-1], at);
+  const peak = Math.max(10000, ...seen.map(r => Math.max(r.reported,r.reference)));
+  const ceiling = Math.ceil(peak / 10000) * 10000;
+  const width = mobileChart.matches ? 330 : 520, right = width-18;
+  chart.setAttribute("viewBox", "0 0 "+width+" 225");
+  const x = i => 76 + i/horizon*(right-76);
+  const y = v => 185-v/ceiling*170;
+  for (let i=0;i<=4;i++) {
+    const value=ceiling*i/4;
+    svg("line",{x1:76,x2:right,y1:y(value),y2:y(value),stroke:"var(--line)"});
+    svg("text",{x:68,y:y(value)+4,"text-anchor":"end"},money(value));
+  }
+  svg("text",{x:76,y:213,"text-anchor":"start"},"Bar 0");
+  svg("text",{x:right,y:213,"text-anchor":"end"},"Bar "+horizon);
+  if (at>=bad.first_bad_bar) svg("line",{x1:x(bad.first_bad_bar),x2:x(bad.first_bad_bar),y1:15,y2:185,stroke:"var(--reported)","stroke-dasharray":"2 5",opacity:".65"});
+  for (const [key,color,dash] of [["reported","var(--reported)",""],["reference","var(--reference)","7 4"]]) {
+    svg("polyline",{points:seen.map(r=>x(r.bar)+","+y(r[key])).join(" "),fill:"none",stroke:color,"stroke-width":3,"stroke-dasharray":dash});
+    svg("circle",{cx:x(at),cy:y(rows[at][key]),r:4,fill:color});
+  }
+  chart.setAttribute("aria-label","Through bar "+at+": reported "+money(rows[at].reported)+", reconstructed "+money(rows[at].reference));
+  put("chartCaption", "Shown through bar "+at+"; scale adjusts to evidence seen so far.");
+}
+let at=0;
+function render(index) {
+  at=index; const r=rows[at];
+  $("bar").value=at; put("barLabel",at+" / "+(rows.length-1)); put("date",r.date+", bar "+at);
+  for (const key of ["reported","reference","cash","holdings","close"]) put(key,money(r[key]));
+  put("shares",number(r.shares)); put("gap",money(r.reported-r.reference));
+  put("execution",r.fills.length ? r.fills.map(f=>f.side+" "+f.qty+" shares at "+money(f.price)+", fee "+money(f.fee)).join("; ") : "No execution at this bar.");
+  put("status", at<bad.first_bad_bar ? "No discrepancy up to this bar." : "Discrepancy first detected at bar "+bad.first_bad_bar+".");
+  $("previous").disabled=at===0; $("next").disabled=at>=executionBars[executionBars.length-1]; $("end").disabled=at===rows.length-1;
+  draw(at);
+}
+$("bar").max=rows.length-1;
+$("bar").addEventListener("input",e=>render(Number(e.target.value)));
+$("next").addEventListener("click",()=>render(executionBars.find(i=>i>at)));
+$("previous").addEventListener("click",()=>render([...executionBars].reverse().find(i=>i<at) ?? 0));
+$("end").addEventListener("click",()=>render(rows.length-1));
+$("reset").addEventListener("click",()=>render(0));
+$("reveal").addEventListener("click",()=>{
+  const open=$("sourcePanel").hidden;
+  $("sourcePanel").hidden=!open; $("reveal").setAttribute("aria-expanded",String(open));
+  put("reveal",open?"Hide source":"Reveal the source");
+});
+put("starting",money(data.oracle.start_cash));
+put("firstBad","Bar "+bad.first_bad_bar+": "+money(bad.gap)+" unexplained");
+put("source",data.oracle.source.map(s=>"cases/oracle/original/oracle_env.py:"+s.line+", "+s.method+"\n"+s.text).join("\n\n"));
+const leak = Object.keys(data.oracle.lookahead.evidence.leaking_columns).join(", ");
+const pct = n => (n*100).toFixed(2)+"%";
+put("otherChecks","Separate probes: temporal audit "+data.oracle.lookahead.verdict+" ("+leak+"); drawdown on 100, then 90, then 80: reported "+pct(data.oracle.drawdown.reported)+", independent "+pct(data.oracle.drawdown.reference)+".");
+render(0);
+mobileChart.addEventListener("change",()=>draw(at));
+let selected=0;
+function showCase(index) {
+  selected=index; const c=data.casebook[index]; put("caseName",c.title);
+  for (const [i,b] of [...$("caseNav").children].entries()) b.setAttribute("aria-pressed",String(i===index));
+  $("caseRows").replaceChildren();
+  for (const row of c.bars) {
+    const tr=document.createElement("tr");
+    for (const key of ["bar","close","fee","reported","signal"]) {
+      const td=document.createElement("td"); td.textContent=number(row[key]); tr.append(td);
+    }
+    $("caseRows").append(tr);
+  }
+  for (const input of document.querySelectorAll("input[name=defect]")) input.checked=false;
+  $("checkGuess").disabled=true; $("caseEvidence").hidden=true;
+}
+for (const [i,c] of data.casebook.entries()) {
+  const button=document.createElement("button"); button.textContent=c.title; button.addEventListener("click",()=>showCase(i)); $("caseNav").append(button);
+}
+$("guess").addEventListener("change",()=>{$("checkGuess").disabled=false; $("caseEvidence").hidden=true;});
+$("checkGuess").addEventListener("click",()=>{
+  const c=data.casebook[selected], answer=document.querySelector("input[name=defect]:checked").value;
+  $("caseEvidence").hidden=false;
+  put("guessResult",answer===c.answer?"Correct diagnosis.":"Not quite. Here is what the checks found.");
+  put("caseExplanation",c.explanation);
+  const l=c.ledger.evidence;
+  put("ledgerResult","Ledger: "+c.ledger.verdict+". "+(c.ledger.verdict==="FAIL"?"Bar "+l.first_bad_bar+": reported "+money(l.reported_equity)+", reference "+money(l.reference_equity)+", gap "+money(l.gap)+".":l.bars_checked+" bars agree."));
+  const t=c.lookahead.evidence;
+  put("temporalResult","Look-ahead: "+c.lookahead.verdict+". "+(c.lookahead.verdict==="FAIL"?"At bar 0, feature with full data = "+number(c.bars[0].signal)+"; with only bar 0 = "+number(c.prefix_signal)+". Removing later data changes the past.":t.cutoffs.length+" prefix cuts agree."));
+});
+showCase(0);
+</script>
+</body>
+</html>

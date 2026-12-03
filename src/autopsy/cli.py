@@ -652,9 +652,38 @@ def _alerts(args):
     return 0
 
 
+def _audit(args):
+    import csv
+    from autopsy.adapters.csv_audit import audit_csv
+
+    try:
+        report = audit_csv(args.prices, args.fills, args.equity,
+                           start_cash=args.start_cash, complete=args.complete, tol=args.tolerance)
+    except (OSError, ValueError, TypeError, OverflowError, csv.Error):
+        raise SetupError("invalid audit CSV or accounting inputs; see docs/csv-audit.md") from None
+
+    def encode(value):
+        if isinstance(value, Fill):
+            return asdict(value)
+        if isinstance(value, pd.Timestamp):
+            return value.isoformat()
+        raise TypeError("unsupported audit evidence")
+
+    print(json.dumps(report, default=encode, indent=2, allow_nan=False))
+    return {"PASS": 0, "FAIL": 1, "CAN'T TELL": 3}[report["ledger"]["verdict"]]
+
+
 def _parser():
     parser = argparse.ArgumentParser(prog='autopsy', description='Local historical research. Never places orders.')
     commands = parser.add_subparsers(dest='command', required=True)
+    audit = commands.add_parser('audit', help='audit local CSV exports with an independent ledger')
+    audit.add_argument('--prices', required=True, metavar='CSV')
+    audit.add_argument('--fills', required=True, metavar='CSV')
+    audit.add_argument('--equity', required=True, metavar='CSV')
+    audit.add_argument('--start-cash', required=True, type=float)
+    audit.add_argument('--tolerance', type=float, default=0.01)
+    audit.add_argument('--complete', action='store_true',
+                       help='confirm full fill history and documented starting-state assumptions')
     case = commands.add_parser('case').add_subparsers(dest='case_command', required=True)
     oracle = case.add_parser('oracle')
     oracle.add_argument('--report', metavar='FILE')
@@ -744,6 +773,8 @@ def main(argv=None):
             return _create_lock()
         if args.command == 'holdout':
             return _holdout()
+        if args.command == 'audit':
+            return _audit(args)
         if args.command == 'case':
             return _oracle(args)
         if args.command == 'alerts':

@@ -6,6 +6,21 @@ My old trading bot turned ₹10,000 into ₹1,60,000 on a market that never move
 
 **Paper only. Never places orders. Not investment advice.**
 
+## Investigation lab
+
+![Reported equity climbing to 1,60,000 while the independent ledger stays at 10,000](docs/lab/autopsy.png)
+
+Open [`docs/lab/index.html`](docs/lab/index.html) directly in a browser. No installation or connection needed. Step through the preserved Oracle executions, compare reported equity with an independent ledger, and reveal the original accounting expressions. Then diagnose four fictional teaching cases using real ledger and look-ahead checks.
+
+With the package installed, audit your own complete local CSV exports (no strategy code is executed):
+
+```sh
+autopsy audit --prices docs/audit-sample/prices.csv --fills docs/audit-sample/fills.csv \
+  --equity docs/audit-sample/equity.csv --start-cash 1000 --complete
+```
+
+The fictional sample deliberately fails the ledger check (exit 1). See [CSV formats and assumptions](docs/csv-audit.md); without complete evidence the result is `CAN'T TELL`. To regenerate the lab and sample from the preserved case and teaching fixtures, run `python -m cases.lab.build` from the checkout with the Oracle extra installed.
+
 ## Offline quickstart
 
 Clone with `git clone https://github.com/Maddy824/oracle-autopsy.git` and `cd oracle-autopsy`, or download the repository. From its root on macOS or Linux, with Python 3.11 installed (or a newer supported Python; use its executable):
